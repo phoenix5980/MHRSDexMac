@@ -22,6 +22,7 @@ struct DamageView: View {
                     }
                     weaponPanel
                     if model.game == .sunbreak { AugmentationPanel() }
+                    if model.game == .sunbreak { SunbreakCombatPanel() }
                     if model.game == .sunbreak { DangoMealPanel() }
                     DamageSkillsPanel()
                     targetPanel
@@ -37,7 +38,7 @@ struct DamageView: View {
                         Text("从武器基础面板出发，按本作技能等级和当前发动状态自动换算。物理使用动作值；属性按每一击的属性补正与肉质计算。").font(DexStyle.secondary)
                         Text(model.game == .wilds ? "荒野的物理、属性各保留一位小数后相加。" : "物理、属性各四舍五入为整数后相加。")
                         Text("会心期望按取整后的各分支加权；负会心仅降低物理。近战使用斩味，弓弩不使用斩味。").font(DexStyle.secondary)
-                        Text("整套动作使用你选择的当前技能状态，不模拟中途叠层或持续时间。团子射击术可按触发概率求期望，其余条件效果按当前发动状态计算。曙光双刀可跟随动作形态套用鬼人化；其他武器状态、旋律、专用伤害和未列出的技能尚未自动计算。").font(DexStyle.caption).foregroundStyle(.secondary)
+                        Text(model.game == .sunbreak ? "按当前发动状态逐击计算，包含炮击、瓶、音波、猎虫、属性弹和团子。贯通命中次数与武器状态在左侧选择；不会模拟动作中途叠层、寒气消耗或整场狩猎的异常触发次数。" : "整套动作使用当前技能状态，不模拟中途叠层或持续时间；本作专用公式仍以条目提示为准。").font(DexStyle.caption).foregroundStyle(.secondary)
                         Link("参考本作公式与动作值 · kuroyonhon", destination: model.game.calculatorURL).font(DexStyle.secondary)
                     }.padding(22).dexCard()
                 }.padding(28).frame(maxWidth: 900).frame(maxWidth: .infinity, alignment: .topLeading)
@@ -124,7 +125,9 @@ struct DamageView: View {
                 .onChange(of: model.damageType) { _, _ in model.applyDamageZone() }
             if model.automaticDamageTarget {
                 LabeledContent("斩击／打击／弹", value: model.damageHitzones.map(format).joined(separator: " / "))
-                LabeledContent(model.damageInput.element == 0 ? "属性肉质（无元素）" : DamageCalculator.elements[model.damageInput.element] + "属性肉质", value: format(model.damageInput.elementHitzone))
+                let element = model.damageMotion?.hits.first(where: { $0.elementType != nil })?.elementType ?? model.damageInput.element
+                let hitzone = model.resolvedDamageSkills.sunbreak?.elementHitzones?[safe: element-1] ?? model.damageInput.elementHitzone
+                LabeledContent(element == 0 ? "属性肉质（无元素）" : DamageCalculator.elements[element] + "属性肉质", value: format(hitzone))
                 if let profile = model.damageMonsterProfile, let url = URL(string: profile.source) {
                     Link("查看本怪物的肉质与怒后数据", destination: url).font(DexStyle.caption)
                 }
@@ -154,7 +157,7 @@ struct DamageView: View {
             }
             if let motion = model.damageMotion {
                 Text(motion.group).foregroundStyle(DexStyle.accent)
-                Text("动作值：\(motion.rawMotion)").textSelection(.enabled)
+                Text("动作值：\(motion.displayedMotion)").textSelection(.enabled)
                 Text("属性补正：\(motion.elementText)").textSelection(.enabled)
                 if !motion.notes.isEmpty { Text(motion.notes).font(DexStyle.caption).foregroundStyle(.secondary) }
                 HStack { Button("改用自定义") { model.useDamageMotion(nil) }.buttonStyle(.link); Spacer(); Link("查看动作来源", destination: motion.source) }
@@ -200,30 +203,37 @@ struct DamageView: View {
                 }.font(DexStyle.secondary).monospacedDigit().frame(maxWidth: .infinity, alignment: .leading)
                 Divider()
                 HStack { Text("重复 \(model.damageInput.hits) 次合计"); Spacer(); Text(format(result.expectedTotal)).font(DexStyle.heading) }
-                Text("实际攻击 \(format(result.trueAttack)) · 实际属性 \(format(result.trueElement))").font(DexStyle.caption).foregroundStyle(.secondary)
-                if let effective = sequence.effectiveInputs.first {
+                let hasWeaponPanel = sequence.calculatedHits.first?.formula == nil || ["elementAmmo","rawFixed","rawFixedSharp","impactPhial","elementPhial","ammoFixed"].contains(sequence.calculatedHits.first?.formula ?? "")
+                if hasWeaponPanel { Text("实际攻击 \(format(result.trueAttack)) · 本击属性 \(format(result.trueElement))").font(DexStyle.caption).foregroundStyle(.secondary) }
+                else { Text("此动作使用炮击等级、猎虫力量或道具固定威力，已独立于普通武器面板计算。").font(DexStyle.caption).foregroundStyle(.secondary) }
+                if hasWeaponPanel, let effective = sequence.effectiveInputs.first {
                     let affinities = sequence.effectiveInputs.map(\.affinity)
                     let low = affinities.min() ?? 0, high = affinities.max() ?? 0
                     VStack(alignment: .leading, spacing: 9) {
                         Label("技能生效后 · 当前命中", systemImage: "sparkles").fontWeight(.semibold)
                         Text("会心率 \(format(low))\(low == high ? "" : "–" + format(high))% · 正会心 ×\(format(effective.criticalMultiplier)) · 属性会心 ×\(format(effective.criticalElementMultiplier))")
-                        Text("属性面板 \(format(effective.roundElementBeforeHitzone ? (effective.elementValue / 10).rounded() * 10 : effective.elementValue))" + (model.game == .sunbreak ? "" : "（显示单位）"))
+                        Text("本击属性值 \(format(effective.roundElementBeforeHitzone ? (effective.elementValue / 10).rounded() * 10 : effective.elementValue))" + (model.game == .sunbreak ? "" : "（显示单位）"))
                         if low != high { Text("混合动作的弱特按各击肉质分别计算。").foregroundStyle(.secondary) }
                         if model.damageSkills.manualCritical { Text("正在使用手动会心倍率覆盖。").foregroundStyle(.orange) }
                     }.font(DexStyle.caption).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(DexStyle.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
                 }
                 ForEach(sequence.skillNotes, id: \.self) { note in Text(note).font(DexStyle.caption).foregroundStyle(.orange) }
+                if sequence.statusBuildup > 0 || sequence.stunBuildup > 0 || sequence.exhaustBuildup > 0 {
+                    Text("积蓄期望：异常 \(format(sequence.statusBuildup)) · 眩晕 \(format(sequence.stunBuildup)) · 减气 \(format(sequence.exhaustBuildup))")
+                        .font(DexStyle.secondary)
+                    Text("积蓄不是直接伤害；眩晕只在适用部位计入。中毒／爆破的实际触发还受怪物耐性、既有积蓄与战斗经过影响。").font(DexStyle.caption).foregroundStyle(.secondary)
+                }
                 let known = Set(model.damageSkillDefinitions.map(\.id))
                 if model.damageSkills.selections.contains(where: { !known.contains($0.id) }) {
                     Label("部分导入技能未参与伤害计算，见左侧技能列表。", systemImage: "exclamationmark.circle").font(DexStyle.caption).foregroundStyle(.orange)
                 }
-                if let motion = model.damageMotion {
+                if model.damageMotion != nil {
                     DisclosureGroup("逐击明细（期望值）", isExpanded: model.expanded("damage-hits")) {
                         Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 12) {
                             GridRow { Text("击"); Text("动作值"); Text("属性 ×"); Text("会心%"); Text("物理"); Text("属性"); Text("合计") }.foregroundStyle(.secondary)
                             ForEach(sequence.hits.indices, id: \.self) { index in
                                 let hit = sequence.hits[index].expected
-                                GridRow { Text("\(index + 1)"); Text(format(motion.hits[index].motionValue)); Text(format(motion.hits[index].elementMultiplier)); Text(format(sequence.effectiveInputs[index].affinity)); Text(format(hit.physical)); Text(format(hit.element)); Text(format(hit.total)) }
+                                GridRow { Text(sequence.calculatedHits[index].label ?? "\(index + 1)"); Text(format(sequence.effectiveInputs[index].motionValue)); Text(format(sequence.effectiveInputs[index].elementMotion)); Text(format(sequence.effectiveInputs[index].affinity)); Text(format(hit.physical)); Text(format(hit.element)); Text(format(hit.total)) }
                             }
                         }.font(DexStyle.caption).monospacedDigit().padding(.top, 14)
                     }.font(DexStyle.secondary)
@@ -258,7 +268,7 @@ private struct MotionChooser: View {
                 Button { model.useDamageMotion(motion); dismiss() } label: {
                     VStack(alignment: .leading, spacing: 7) {
                         HStack(alignment: .top) { Text(motion.name).font(DexStyle.body.weight(.medium)); Spacer(); Text(motion.group).foregroundStyle(.secondary) }
-                        Text("动作值 \(motion.rawMotion)").lineLimit(3).foregroundStyle(.secondary)
+                        Text("动作值 \(motion.displayedMotion)").lineLimit(3).foregroundStyle(.secondary)
                         Text("属性补正 \(motion.elementText.replacingOccurrences(of: "\n", with: "；"))").lineLimit(2).foregroundStyle(.secondary)
                         if motion.unavailable != nil { Text("专用公式 · 可查看动作参数").font(DexStyle.caption).foregroundStyle(.orange) }
                     }.font(DexStyle.secondary).padding(.vertical, 9).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())

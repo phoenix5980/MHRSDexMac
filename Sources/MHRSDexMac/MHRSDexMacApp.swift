@@ -48,6 +48,7 @@ import DexCore
                 try verifyMonsterTargets(library: library)
                 try verifyAnomalyOverview(library: library)
                 try verifyDangoMeal(library: library)
+                try verifySunbreakCombat(library: library)
                 print("Session verification passed: navigation, disk restoration, game isolation, reset backups, skills and matching dual-blade motions.")
                 exit(0)
             } catch { fputs("Session verification failed: \(error.localizedDescription)\n", stderr); exit(1) }

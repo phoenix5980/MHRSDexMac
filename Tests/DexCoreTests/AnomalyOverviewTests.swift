@@ -56,10 +56,14 @@ final class AnomalyOverviewTests: XCTestCase {
         session.section = "anomaly"; session.anomalyOverview = AnomalyOverviewState()
         session.anomalyOverview?.query = "冰狼龙"; session.anomalyOverview?.level = 161
         session.anomalyOverview?.useLevel = true; session.anomalyOverview?.method = .bonus
+        session.anomalyOverview?.selectedID = 2893
         session.damageInput.attack = 432
         try store.save(session)
         let restored = try XCTUnwrap(store.load())
         XCTAssertEqual(restored.anomalyOverview, session.anomalyOverview)
+        XCTAssertEqual(restored.anomalyOverview?.selectedID, 2893)
+        let oldFilter = Data(#"{"query":"凶硬骨","kind":"investigation","useLevel":true,"level":161,"method":"bonus"}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(AnomalyOverviewState.self, from: oldFilter).selectedID)
         XCTAssertEqual(restored.section, "anomaly")
         session.anomalyOverview?.level = 301
         XCTAssertThrowsError(try store.save(session))

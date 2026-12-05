@@ -49,7 +49,7 @@ struct DamageSkillsPanel: View {
                 Text("当前：\(["普通状态", "鬼人强化 · 属性 ×1.2", "鬼人化 · 属性 ×1.35", "鬼人化【兽】· 攻击 ×1.2"][model.resolvedDamageSkills.dualBladeMode])").font(DexStyle.caption).foregroundStyle(.secondary)
                 Text("鬼人槽满不代表两种加成叠加：解除鬼人化后才使用鬼人强化的 ×1.2；鬼人化中使用 ×1.35。改变状态会同步切换同名动作的形态与动作值。").font(DexStyle.caption).foregroundStyle(.secondary)
             }
-            if model.game == .sunbreak && model.damageSkills.selections.contains(where: { ["Mail of Hellfire", "Dereliction"].contains($0.id) }) {
+            if model.game == .sunbreak && model.damageSkills.selections.contains(where: { ["Mail of Hellfire", "Dereliction", "Dragon Conversion", "Furious"].contains($0.id) }) {
                 Picker("当前疾替书", selection: $model.damageSkills.scroll) { Text("红书").tag(0); Text("蓝书").tag(1) }.pickerStyle(.segmented)
             }
             if model.game == .wilds {

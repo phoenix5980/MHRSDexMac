@@ -8,62 +8,86 @@ struct AnomalyOverviewView: View {
 
     var body: some View {
         let materials = model.anomalyMaterials
-        let monsterCount = Set(materials.flatMap { $0.monsters.map(\.id) }).count
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("怪异素材总览").font(DexStyle.title)
-                    Spacer()
-                    Text("\(materials.count) 种素材 · \(monsterCount) 种怪物").font(DexStyle.secondary).foregroundStyle(.secondary)
-                }
-                HStack(spacing: 16) {
+        HSplitView {
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 12) {
+                    searchField
                     Picker("任务类型", selection: $model.anomalyOverview.kind) {
                         ForEach(AnomalyMaterialDrop.Kind.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 440).accessibilityLabel("素材总览任务类型")
-                    Spacer(minLength: 0)
+                    }.labelsHidden().pickerStyle(.segmented).accessibilityLabel("素材总览任务类型")
                     Picker("获取方式", selection: $model.anomalyOverview.method) {
                         ForEach(AnomalyMethodFilter.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }.frame(width: 265)
-                }
-                if model.anomalyOverview.kind == .investigation {
-                    HStack(spacing: 12) {
+                    }.labelsHidden()
+                    if model.anomalyOverview.kind == .investigation {
                         Toggle("限定讨究等级", isOn: $model.anomalyOverview.useLevel)
-                        Text("Lv.").foregroundStyle(.secondary)
-                        TextField("1–300", value: $model.anomalyOverview.level, format: .number.grouping(.never))
-                            .textFieldStyle(.roundedBorder).frame(width: 74).multilineTextAlignment(.trailing)
-                            .accessibilityLabel("讨究等级").disabled(!model.anomalyOverview.useLevel)
-                        Stepper("讨究等级", value: $model.anomalyOverview.level, in: 1...300).labelsHidden()
-                            .fixedSize().disabled(!model.anomalyOverview.useLevel)
-                        Spacer()
-                        Text(model.anomalyOverview.useLevel ? "仅显示 Lv.\(model.anomalyOverview.level) 能获得的素材" : "显示全部讨究等级")
-                            .font(DexStyle.caption).foregroundStyle(.secondary)
-                    }.font(DexStyle.secondary)
-                }
-                HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("搜索素材或怪物，可组合关键词", text: $model.anomalyOverview.query)
-                        .textFieldStyle(.plain).focused($searchFocused).accessibilityLabel("搜索怪异素材或怪物")
-                    if !model.anomalyOverview.query.isEmpty {
-                        Button { model.anomalyOverview.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                            .buttonStyle(.plain).accessibilityLabel("清空总览搜索")
+                        HStack(spacing: 10) {
+                            Text("Lv.").foregroundStyle(.secondary)
+                            TextField("1–300", value: $model.anomalyOverview.level, format: .number.grouping(.never))
+                                .textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing).accessibilityLabel("讨究等级")
+                            Stepper("讨究等级", value: $model.anomalyOverview.level, in: 1...300).labelsHidden().fixedSize()
+                        }.disabled(!model.anomalyOverview.useLevel)
                     }
-                }.font(DexStyle.body).padding(12).background(DexStyle.surface, in: RoundedRectangle(cornerRadius: 11))
-                Text("等级指任务等级。剥取／部位破坏与追加报酬分开显示；高等级任务仍可能给出低阶素材。点击名称可查看详情。")
-                    .font(DexStyle.caption).foregroundStyle(.secondary)
-            }.padding(26)
-            Divider()
-            if materials.isEmpty {
-                EmptyPanel(title: "没有符合条件的素材", symbol: "line.3.horizontal.decrease.circle", description: "试试其他等级、任务类型或关键词，也可以用工具栏清空本页。")
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 20) {
-                        ForEach(materials) { material in materialCard(material) }
-                        Link("掉落数据：MHRice", destination: URL(string: "https://mhrise.mhrice.info/monster.html")!).font(DexStyle.caption)
-                    }.padding(26)
+                    Text("\(materials.count) 种素材 · \(Set(materials.flatMap { $0.monsters.map(\.id) }).count) 种怪物")
+                        .font(DexStyle.caption).foregroundStyle(.secondary)
+                }.font(DexStyle.secondary).padding(16)
+                Divider()
+                List(materials, selection: $model.anomalyOverview.selectedID) { material in
+                    HStack(spacing: 11) {
+                        AssetImage(url: model.catalog?.imageURL(material.item, icon: true), fallback: "cube").frame(width: 40, height: 40)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(material.item.name).font(.system(size: 17, weight: .medium)).lineLimit(2)
+                            Text("\(material.monsters.count) 种怪物 · \(material.item.english)").font(.system(size: 14)).foregroundStyle(.secondary).lineLimit(2)
+                        }
+                        Spacer(minLength: 0)
+                    }.padding(.vertical, 10).tag(material.id)
+                }.listStyle(.inset)
+            }.frame(minWidth: 300, idealWidth: 325, maxWidth: 355)
+            Group {
+                if let material = materials.first(where: { $0.id == model.anomalyOverview.selectedID }) {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 28) {
+                            HStack(alignment: .top, spacing: 20) {
+                                VStack(alignment: .leading, spacing: 14) {
+                                    Text("怪异素材  /  #\(material.id)").font(DexStyle.caption.weight(.semibold)).foregroundStyle(accent)
+                                    Text(material.item.name).font(DexStyle.title).textSelection(.enabled)
+                                    Text(material.item.english).font(DexStyle.secondary).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                AssetImage(url: model.catalog?.imageURL(material.item, icon: true), fallback: "cube").frame(width: 72, height: 72)
+                            }
+                            Button { model.navigate(material.item.reference) } label: { Label("查看用途与完整资料", systemImage: "cube") }
+                            Text("\(model.anomalyOverview.kind.title) · \(model.anomalyOverview.useLevel && model.anomalyOverview.kind == .investigation ? "Lv.\(model.anomalyOverview.level)" : "全部等级") · \(model.anomalyOverview.method.title)")
+                                .font(DexStyle.secondary).foregroundStyle(.secondary)
+                            materialCard(material)
+                            Text("等级指任务等级。高等级任务仍可能通过追加报酬给出低阶素材；当前表格只显示符合左侧筛选的来源。点击怪物名称查看详情。")
+                                .font(DexStyle.caption).foregroundStyle(.secondary)
+                            Link("掉落数据：MHRice", destination: URL(string: "https://mhrise.mhrice.info/monster.html")!).font(DexStyle.caption)
+                        }.padding(30).frame(maxWidth: 1100, alignment: .leading)
+                    }
+                } else {
+                    EmptyPanel(title: materials.isEmpty ? "没有符合条件的素材" : "选择一种素材", symbol: "cube", description: "在左侧按等级、任务类型或关键词筛选，查看对应怪物与获取方式。")
                 }
-            }
+            }.frame(minWidth: 550, maxWidth: .infinity, maxHeight: .infinity)
         }.background(DexStyle.canvas)
+            .onAppear { reconcileSelection(materials.map(\.id)) }
+            .onChange(of: materials.map(\.id)) { _, ids in reconcileSelection(ids) }
             .background { Button("") { searchFocused = true }.keyboardShortcut("f", modifiers: .command).hidden() }
+    }
+
+    private func reconcileSelection(_ ids: [Int]) {
+        if !ids.contains(model.anomalyOverview.selectedID ?? -1) { model.anomalyOverview.selectedID = ids.first }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("搜索素材 / 怪物", text: $model.anomalyOverview.query)
+                .font(.system(size: 16)).textFieldStyle(.plain).focused($searchFocused).accessibilityLabel("搜索怪异素材或怪物")
+            if !model.anomalyOverview.query.isEmpty {
+                Button { model.anomalyOverview.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain).accessibilityLabel("清空总览搜索")
+            }
+        }.padding(12).background(.background, in: RoundedRectangle(cornerRadius: 11)).overlay(RoundedRectangle(cornerRadius: 11).stroke(DexStyle.border))
     }
 
     private func materialCard(_ material: AnomalyOverviewMaterial) -> some View {

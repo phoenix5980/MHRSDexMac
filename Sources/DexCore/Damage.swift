@@ -51,14 +51,14 @@ public enum DamageCalculator {
     public static func displayFactor(game: Game, weaponType: Int) -> Double {
         game == .sunbreak ? 1 : ([1,4.8,3.3,1.4,1.4,5.2,4.2,2.3,2.3,3.5,3.6,3.1,1.3,1.5,1.2][safe: weaponType] ?? 1)
     }
-    public static func calculate(_ input: DamageInput, game: Game) throws -> DamageResult {
+    public static func calculate(_ input: DamageInput, game: Game, allowsElementalAmmo: Bool = false) throws -> DamageResult {
         let values = [input.attack, input.elementValue, input.motionValue, input.elementMotion, input.physicalHitzone, input.elementHitzone, input.physicalMultiplier, input.elementMultiplier, input.questMultiplier, input.criticalMultiplier, input.criticalElementMultiplier]
         guard values.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 100_000 }), input.affinity.isFinite, (-100...100).contains(input.affinity), (1...1000).contains(input.hits), (1...14).contains(input.weaponType), (0...6).contains(input.sharpness), (0...5).contains(input.element), input.physicalHitzone <= 100, input.elementHitzone <= 100 else { throw DexError("请检查输入：数值需有效，肉质为 0–100，会心为 −100%–100%。") }
         guard !(game == .wilds && input.sharpness == 6 && input.weaponType < 12) else { throw DexError("当前荒野快照未确认紫斩，请使用已收录的斩味。") }
         let raw = input.attack / (input.displayedAttack ? displayFactor(game: game, weaponType: input.weaponType) : 1)
         let element = input.element == 0 ? 0 : input.elementValue / (game == .sunbreak ? 1 : 10)
         let melee = input.weaponType < 12
-        guard !(input.weaponType == 12 || input.weaponType == 13) || element == 0 else { throw DexError("弩的属性弹使用专用公式；本页弩仅计算物理弹，请将属性设为“无属性／异常”。") }
+        guard !(input.weaponType == 12 || input.weaponType == 13) || element == 0 || (game == .sunbreak && allowsElementalAmmo) else { throw DexError("请选择属性弹动作以使用对应专用公式，或将自定义动作的属性设为无属性。") }
         let baseRaw = raw * input.motionValue / 100 * input.physicalHitzone / 100 * (melee ? rawSharpness[input.sharpness] : 1) * input.physicalMultiplier * input.questMultiplier
         let elementFactor = input.elementMotion * input.elementHitzone / 100 * (melee ? elementSharpness[input.sharpness] : 1) * input.elementMultiplier * input.questMultiplier
         let precision = game == .wilds ? 10.0 : 1.0

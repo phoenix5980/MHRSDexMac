@@ -42,6 +42,7 @@ public struct DamageSkillSetup: Codable, Sendable {
     public var manualCritical = false
     /// Optional so sessions saved before 0.3.8 decode without resetting any fields.
     public var dango: DangoMeal?
+    public var sunbreak: SunbreakSetup?
     public init() {}
 }
 
@@ -88,8 +89,8 @@ public enum DamageSkillEngine {
         if game == .sunbreak {
             active("Resuscitate", "死里逃生", 3, "异常状态中")
             add("Kushala Blessing", "钢壳的恩惠", 4, [], "1 / 2 级提高水、冰属性；3 / 4 级不再增伤。")
-            add("Teostra Blessing", "炎鳞的恩惠", 4, [], "计算火属性增幅；不计算爆破积蓄。")
-            add("Stormsoul", "风雷合一", 5, [], "计算雷、龙属性增幅；4 / 5 级提升的其他技能请按游戏等级核对。")
+            add("Teostra Blessing", "炎鳞的恩惠", 4, [], "自动计入火属性与爆破积蓄增幅。")
+            add("Stormsoul", "风雷合一", 5, [], "计算雷、龙属性；载入工作台时，4 / 5 级自动提升防具固有技能，装饰珠技能不提升。")
             active("Dragonheart", "龙气活性", 5, "低血量龙异常已发动")
             add("Mail of Hellfire", "业铠【修罗】", 3, ["未发动", "效果发动中"], "红书增加攻击，蓝书增加属性；共用下方疾替书状态。")
             add("Dereliction", "伏魔耗命", 3, ["未发动", "1 只啮生虫", "2 只啮生虫", "3 只啮生虫"], "红书增加属性，蓝书增加攻击；共用下方疾替书状态。")
@@ -99,8 +100,20 @@ public enum DamageSkillEngine {
             add("Element Exploit", "弱点特效【属性】", 3, [], "属性肉质 ≥20 时自动发动；与百龙技能不是同一效果。")
             active("Grinder (S)", "打磨术【锐】", 3, "磨刀增益中")
             active("Sneak Attack", "偷袭", 3, "从怪物后方攻击")
-            active("Buildup Boost", "积蓄时攻击强化", 3, "当前命中实际产生异常积蓄")
+            active("Buildup Boost", "积蓄时攻击强化", 3, "计入（按武器状态中的积蓄抽选）")
             active("Inspiration", "激励", 1, "激励增益中")
+            active("Wall Runner", "墙面移动", 3, "奔墙后的攻击增益中")
+            add("Frostcraft", "寒气炼成", 3, ["未积蓄", "第 1 段", "第 2 段", "第 3 段"], "按当前槽计算；阶段不超过技能等级。连续动作消耗寒气后，应分段计算。")
+            active("Dragon Conversion", "龙气转换", 3, "转换生效（按当前疾替书）")
+            active("Bladescale Hone", "刃鳞打磨", 3, "回避后的接击瓶强化中")
+            active("Status Trigger", "状态异常必定累积", 3, "回避后的必定积蓄中")
+            // Every catalog skill remains selectable. Direct and indirect damage
+            // rules are resolved below or per hit; utility effects stay explicit.
+            let existing = Set(result.map(\.id))
+            for effect in SkillEffects.all where !existing.contains(effect.english) {
+                result.append(.init(id: effect.english, name: effect.name, maxLevel: effect.levels.count, states: [],
+                                    note: SunbreakCombat.skillRole(effect.english)))
+            }
         }
         if world {
             add("Free Elem/Ammo Up", "属性解放／装填扩充", 3, [], "仅解放隐藏属性；装填量不改变单击伤害。")
@@ -135,7 +148,7 @@ public enum DamageSkillEngine {
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    public static func resolve(_ base: DamageInput, game: Game, setup: DamageSkillSetup, damageType: Int = 0) throws -> DamageSkillResolution {
+    public static func resolve(_ base: DamageInput, game: Game, setup: DamageSkillSetup, damageType: Int = 0, motionHit: MotionHit? = nil) throws -> DamageSkillResolution {
         guard (1...14).contains(base.weaponType), (0...6).contains(base.sharpness), (0...5).contains(base.element),
               [base.attack, base.elementValue, base.affinity, base.physicalHitzone, base.elementHitzone].allSatisfy(\.isFinite),
               base.attack >= 0, base.elementValue >= 0, (-100...100).contains(base.affinity),
@@ -149,15 +162,25 @@ public enum DamageSkillEngine {
         }
         func level(_ id: String) -> Int {
             guard let d = defs[id], let s = selected[id], !d.conditional || (s.state > 0 && s.state < d.states.count) else { return 0 }
-            return min(d.maxLevel, max(0, s.level))
+            let storm = selected["Stormsoul"]?.level ?? 0
+            let armor = setup.sunbreak?.armorSkillLevels?[id] ?? 0
+            let extra = game == .sunbreak && id != "Stormsoul" && armor > 0 && storm >= 4 ? min(2,storm-3) : 0
+            return min(d.maxLevel, max(0, s.level) + extra)
         }
         func state(_ id: String) -> Int { selected[id]?.state ?? 0 }
         func value(_ values: [Double], _ level: Int) -> Double { level > 0 ? values[min(level, values.count) - 1] : 0 }
         let world = game == .iceborne, wilds = game == .wilds, rise = game == .sunbreak
         let meal = rise ? setup.dango : nil
         try meal?.validate()
+        let combat = setup.sunbreak ?? SunbreakSetup()
+        if rise { try combat.validate() }
         let type = base.weaponType, melee = type < 12
-        let baseRaw = base.attack / (base.displayedAttack ? DamageCalculator.displayFactor(game: game, weaponType: type) : 1)
+        var baseRaw = base.attack / (base.displayedAttack ? DamageCalculator.displayFactor(game: game, weaponType: type) : 1)
+        if rise && [12,13].contains(type) && combat.barrel {
+            let barrel = type == 12 ? (level("Tune-Up") >= 2 ? 1.075 : 1.049) : (level("Tune-Up") >= 2 ? 1.149 : 1.125)
+            let weapon = combat.baseWeaponAttack ?? baseRaw
+            baseRaw += floor(weapon * barrel) - weapon
+        }
         var baseElement = base.element == 0 ? 0 : base.elementValue
         var rawAdd = 0.0, rawMultiplier = 1.0, rawWeaponMultiplier = 1.0
         var elementAdd = 0.0, elementMultiplier = 1.0, physicalDamage = 1.0, elementalDamage = 1.0
@@ -192,7 +215,7 @@ public enum DamageSkillEngine {
                 } else { notes.append("团子健身术未叠加：当前同组增益选用怪力种子 +10。") }
             }
             if meal.level(52) == 4 { rawAdd += 20; notes.append("团子逃跑术 Lv.4：飞扑增益中，攻击 +20。") }
-            for slot in meal.slots where slot.skillID > 0 && slot.active && ![3,14,20,28,30,52].contains(slot.skillID) {
+            for slot in meal.slots where slot.skillID > 0 && slot.active && ![3,9,10,14,20,22,24,28,30,34,52].contains(slot.skillID) && !(35...44).contains(slot.skillID) {
                 let name = DangoEffects.all.first { $0.id == slot.skillID }?.name ?? "团子"
                 notes.append(name + "：" + DangoMeal.calculationNote(slot.skillID))
             }
@@ -202,9 +225,19 @@ public enum DamageSkillEngine {
             if setup.dualBladeMode == 2 { elementMultiplier *= 1.35 }
             if setup.dualBladeMode == 3 { rawWeaponMultiplier *= 1.2 }
         }
+        if rise {
+            if type == 1 && combat.powerSheathe { rawWeaponMultiplier *= 1.1 }
+            if type == 2 { rawWeaponMultiplier *= [1,1.05,1.1,1.2][combat.longSwordGauge]; elementMultiplier *= [1,1.05,1.1,1.2][combat.longSwordGauge] }
+            if type == 7 { rawWeaponMultiplier *= [1,1.05,1.1,1.15][combat.anchorRage] * (combat.spiralThrust ? 1.1 : 1) }
+            if type == 8 && combat.eruptingCannon { rawWeaponMultiplier *= 1.3; elementMultiplier *= 1.3 }
+            if type == 11 { rawWeaponMultiplier *= combat.extracts == 3 ? 1.2 : combat.extracts == 2 ? 1.1 : 1 }
+            if type == 12 && combat.fanningManeuver { rawWeaponMultiplier *= 1.1 }
+            if type == 14 && combat.herculeanDraw { rawWeaponMultiplier *= 1.1 }
+            if combat.drawWindow || combat.drawAttack && motionHit?.tags?.contains("draw") == true { affinity += value([15,30,60],level("Critical Draw")) }
+            if combat.affinityMelody { affinity += 20 }
+        }
         let attack = level("Attack Boost")
         if rise {
-            if level("Stormsoul") >= 4 { notes.append("风雷合一的其他技能加级尚未推断，请将列表中相关技能调至游戏实际等级。") }
             rawAdd += value([3,6,9,7,8,9,10], attack)
             if attack >= 4 { rawMultiply(value([1,1,1,1.05,1.06,1.08,1.1], attack)) }
         } else if world {
@@ -234,6 +267,7 @@ public enum DamageSkillEngine {
         rawAdd += value([10,15,25], level("Counterstrike"))
         rawAdd += value([5,10,20], level("Resuscitate"))
         if level("Inspiration") > 0 { rawAdd += 10 }
+        if rise && level("Wall Runner") == 3 { rawAdd += 20 }
         let guardLevel = level("Offensive Guard")
         if guardLevel > 0 { rawMultiply(1 + Double(guardLevel) * 0.05) }
         let heroics = level("Heroics")
@@ -280,6 +314,11 @@ public enum DamageSkillEngine {
             }
         }
         if rise {
+            if level("Dragon Conversion") > 0 && setup.scroll == 0 {
+                let converted = SunbreakCombat.convertedElement(setup: setup, weaponType: type)
+                elementAdd += converted
+                notes.append("龙气转换：防具基础耐性、耐性技能、激昂与团子合并并逐项限制在 0–50 后，属性 +\(converted)。")
+            }
             if [2,4].contains(base.element), level("Kushala Blessing") > 0 { elementMultiplier *= level("Kushala Blessing") == 1 ? 1.05 : 1.1 }
             if base.element == 1, level("Teostra Blessing") > 0 { elementMultiplier *= level("Teostra Blessing") == 1 ? 1.05 : 1.1 }
             if [3,5].contains(base.element), level("Stormsoul") > 0 { elementMultiplier *= 1 + Double(min(level("Stormsoul"), 3)) * 0.05 }
@@ -342,7 +381,10 @@ public enum DamageSkillEngine {
         var raw = baseRaw * rawWeaponMultiplier * rawMultiplier + rawAdd
         var element = canElement ? baseElement * elementMultiplier + elementAdd : 0
         if rise {
-            raw = floor(raw + 0.1 + 1e-8); element = floor(element + 0.1 + 1e-8)
+            raw *= [1,1.1,1.2][combat.attackMelody]
+            if combat.drawAttack && motionHit?.tags?.contains("draw") == true { raw += value([3,5,7], level("Punishing Draw")) }
+            raw = floor(raw + 0.1 + 1e-8)
+            if motionHit?.formula != "elementAmmo" { element = floor(element + 0.1 + 1e-8) }
             if level("Dragonheart") > 0 && base.element != 5 { element = 0; notes.append("龙气活性发动：龙属性以外的属性已停用。") }
         } else if world {
             if raw > baseRaw * 2 { raw = baseRaw * 2; notes.append("攻击已达到冰原的基础攻击 ×2 上限。") }

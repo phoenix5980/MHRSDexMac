@@ -103,6 +103,18 @@ public final class Catalog {
         return nil
     }
 
+    public func rapidFireAmmo(weaponID: Int) throws -> [String: Bool] {
+        guard game == .sunbreak else { return [:] }
+        let rows = try database.query("SELECT N.Itm_Name_3 AS name,A.BGShot_4 FROM DB_Wpn_Ammo A JOIN ID_Itm_Name N USING(Itm_ID) WHERE Wpn_ID=? AND LoadQty>0", [String(weaponID)])
+        return Dictionary(rows.map { ($0.text("name").filter { !$0.isWhitespace }, $0.int("BGShot_4") > 0) }, uniquingKeysWith: { a,_ in a })
+    }
+
+    public func bowCoatings(weaponID: Int) throws -> [Int] {
+        guard game == .sunbreak else { return [] }
+        let ids = [58:1,64:2,60:3,61:4,62:5,63:6,65:7]
+        return try database.query("SELECT Itm_ID FROM DB_Wpn_Ammo WHERE Wpn_ID=? AND LoadQty>0", [String(weaponID)]).compactMap { ids[$0.int("Itm_ID")] }
+    }
+
     public func detail(_ entry: Entry) throws -> EntryDetail {
         if game != .sunbreak { return try externalDetail(entry) }
         let category = entry.reference.category, f = entry.fields, id = String(entry.id), l = language

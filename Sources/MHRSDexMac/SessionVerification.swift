@@ -30,6 +30,7 @@ import DexCore
     model.section = "anomaly"
     model.anomalyOverview.query = "凶硬骨"
     model.anomalyOverview.useLevel = true; model.anomalyOverview.level = 161
+    model.anomalyOverview.selectedID = 2893
     guard model.anomalyMaterials.count == 1,
           model.anomalyMaterials[0].monsters.allSatisfy({ $0.availability(.carve) == "—" }) else { throw DexError("Overview did not filter acquisition level") }
     model.navigate(EntryRef(.monsters, 74)); model.section = "anomaly"
@@ -43,6 +44,31 @@ import DexCore
     let cleared = AppModel(game: .sunbreak)
     guard cleared.anomalyOverview == AnomalyOverviewState(), cleared.anomalyMaterials.count == 54 else { throw DexError("Overview reset not durable") }
     print("Anomaly overview passed: level/method filtering, links, game switch, disk restoration and reset.")
+}
+
+@MainActor func verifySunbreakCombat(library: GameLibrary) throws {
+    library.select(.sunbreak)
+    let model = library.current
+    model.section = "damage"; model.resetCurrentPage()
+    guard let weapon = model.catalog?.all(.weapons).first(where: { $0.fields.int("Wpn_Type_ID") == 10 && $0.fields.int("AxePhial_ID") == 7 }),
+          let action = model.motions.first(where: { $0.weaponType == 10 && $0.name == "斧：超高出力属性解放斬り" }) else { throw DexError("Missing combat fixtures") }
+    model.useDamageWeapon(weapon); model.useDamageMotion(action)
+    model.sunbreakCombat.shieldCharged = true; model.sunbreakCombat.phialCount = 4
+    model.damageSkills.selections = [.init(id:"Artillery",level:3)]
+    model.damageSkills.dango = DangoMeal(); model.damageSkills.dango?.slots[0] = .init(skillID:24,level:4)
+    func result(_ m: AppModel) throws -> DamageSequenceResult {
+        try DamageCalculator.calculateSequence(m.augmentedWeapon().input,game:.sunbreak,motion:m.damageMotion,hitzones:m.damageHitzones,skills:m.resolvedDamageSkills)
+    }
+    let before = try result(model)
+    guard before.hits.count == 7 else { throw DexError("Selected phial count not used") }
+    model.section = "weapons"; library.select(.wilds); library.select(.sunbreak); model.section = "damage"
+    let reopened = AppModel(game:.sunbreak)
+    guard reopened.sunbreakCombat.shieldCharged, reopened.sunbreakCombat.phialCount == 4,
+          reopened.damageSkills.dango == model.damageSkills.dango,
+          try result(reopened).total.expected.total == before.total.expected.total else { throw DexError("Combat state/results not restored") }
+    reopened.resetCurrentPage()
+    guard AppModel(game:.sunbreak).damageSkills.sunbreak == nil else { throw DexError("Combat reset not saved") }
+    print("Sunbreak combat passed: weapon metadata, loaded phials, food, navigation, disk restoration and page reset.")
 }
 
 @MainActor func verifyMonsterTargets(library: GameLibrary) throws {

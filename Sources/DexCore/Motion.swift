@@ -6,6 +6,19 @@ public struct MotionHit: Codable, Sendable {
     public var damageType: Int
     public var physicalMultiplier: Double
     public var canCrit: Bool
+    /// Sunbreak-specific formula facts; absent in legacy and other-game tables.
+    public var formula: String? = nil
+    public var fixedElement: Double? = nil
+    public var elementType: Int? = nil
+    public var rawSharpness: Double? = nil
+    public var elementalSharpness: Double? = nil
+    public var tags: [String]? = nil
+    public var stun: Double? = nil
+    public var exhaust: Double? = nil
+    public var statusType: Int? = nil
+    public var statusValue: Double? = nil
+    public var statusMultiplier: Double? = nil
+    public var label: String? = nil
 }
 
 public struct WeaponMotion: Codable, Identifiable, Sendable {
@@ -21,6 +34,9 @@ public struct WeaponMotion: Codable, Identifiable, Sendable {
     public var notes: String
     public var unavailable: String?
     public var hits: [MotionHit]
+    public var displayedMotion: String {
+        rawMotion == "0" && hits.contains { $0.formula != nil } ? "按武器配置自动带入" : rawMotion
+    }
     public var searchText: String { name + " " + aliases + " " + group }
     public var dualBladeMode: Int? {
         guard weaponType == 4 else { return nil }
@@ -47,10 +63,17 @@ public struct DamageSequenceResult: Sendable {
     public var total: DamageResult
     public var effectiveInputs: [DamageInput]
     public var skillNotes: [String]
+    public var calculatedHits: [MotionHit] = []
+    public var statusBuildup: Double = 0
+    public var stunBuildup: Double = 0
+    public var exhaustBuildup: Double = 0
 }
 
 extension DamageCalculator {
     public static func calculateSequence(_ input: DamageInput, game: Game, motion: WeaponMotion?, hitzones: [Double]? = nil, skills: DamageSkillSetup? = nil, damageType: Int = 0) throws -> DamageSequenceResult {
+        if game == .sunbreak, let motion {
+            return try SunbreakCombat.calculate(input, motion: motion, hitzones: hitzones, setup: skills ?? DamageSkillSetup())
+        }
         if let reason = motion?.unavailable { throw DexError(reason) }
         if let motion {
             guard motion.weaponType == input.weaponType, !motion.hits.isEmpty else { throw DexError("请选择当前武器类型的动作。") }
@@ -86,6 +109,6 @@ extension DamageCalculator {
         let expected = sum(\.expected)
         let total = DamageResult(normal: sum(\.normal), critical: sum(\.critical), negative: sum(\.negative), expected: expected,
                                  trueAttack: first.trueAttack, trueElement: first.trueElement, expectedTotal: expected.total * Double(input.hits))
-        return DamageSequenceResult(hits: results, total: total, effectiveInputs: effectiveInputs, skillNotes: skillNotes)
+        return DamageSequenceResult(hits: results, total: total, effectiveInputs: effectiveInputs, skillNotes: skillNotes, calculatedHits: sourceHits)
     }
 }

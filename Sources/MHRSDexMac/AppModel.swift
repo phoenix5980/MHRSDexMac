@@ -63,6 +63,10 @@ typealias Category = DexCore.Category
     var damageMotionID: String { get { session.damageMotionID } set { session.damageMotionID = newValue } }
     var damageHitzones: [Double] { get { session.damageHitzones } set { session.damageHitzones = newValue } }
     var damageSkills: DamageSkillSetup { get { session.damageSkills } set { session.damageSkills = newValue } }
+    var sunbreakCombat: SunbreakSetup {
+        get { damageSkills.sunbreak ?? SunbreakSetup() }
+        set { damageSkills.sunbreak = newValue }
+    }
     var damageDualBladeMode: Int { get { session.damageDualBladeMode } set { session.damageDualBladeMode = newValue; synchronizeDualBladeMotion() } }
     var weaponAugmentation: WeaponAugmentation { get { session.weaponAugmentation ?? WeaponAugmentation() } set { session.weaponAugmentation = newValue } }
     func augmentedWeapon() throws -> AugmentedWeapon {
@@ -92,6 +96,24 @@ typealias Category = DexCore.Category
                 setup.dualBladeMode = damageMotion?.dualBladeMode ?? 0
             }
         }
+        if game == .sunbreak {
+            var combat = sunbreakCombat
+            if let weapon = catalog?.entry(EntryRef(.weapons,damageWeaponID)), weapon.fields.int("Wpn_Type_ID") == damageInput.weaponType {
+                combat.loadWeapon(weapon.fields)
+                if damageInput.weaponType == 14 { combat.bowCoatings = try? catalog?.bowCoatings(weaponID:damageWeaponID) }
+                if weaponAugmentation.enabled {
+                    combat.shellingID = ((combat.shellingID-1)/8)*8 + min(8,(combat.shellingID-1)%8+1+weaponAugmentation.shellingLevel)
+                    combat.statusValue += Double((try? augmentedWeapon().statusBonus) ?? 0)
+                }
+                if damageInput.weaponType == 12, let name = damageMotion?.name,
+                   let ammo = try? catalog?.rapidFireAmmo(weaponID:damageWeaponID) {
+                    let key = (name.components(separatedBy:"(").first ?? name).filter { !$0.isWhitespace }
+                    combat.rapidFire = ammo[key] ?? false
+                }
+            }
+            combat.elementHitzones = automaticDamageTarget ? damageZones.first(where: { $0.id == damageZoneID }).map { zone in (1...5).map { zone.element($0) } } : nil
+            setup.sunbreak = combat
+        }
         return setup
     }
     func addDamageSkill(_ definition: DamageSkillDefinition) {
@@ -105,6 +127,19 @@ typealias Category = DexCore.Category
         let levels = BuildEngine.skills(draft, equipment: catalog.equipment, talismans: state.talismans)
         damageSkills.selections = DamageSkillEngine.imported(levels, catalog: catalog)
         damageSkills.manualCritical = false
+        if game == .sunbreak {
+            var combat = sunbreakCombat; combat.resistances = Array(repeating:0,count:5)
+            var innate: [String:Int] = [:]
+            for id in draft.armorIDs {
+                if let piece = catalog.entry(EntryRef(.armor,id)) {
+                    for (index,key) in ["Res_Fire","Res_Water","Res_Thunder","Res_Ice","Res_Dragon"].enumerated() { combat.resistances[index] += piece.fields.double(key) }
+                }
+                if let armor = catalog.equipment.armor.first(where: { $0.id == id }) {
+                    for (id,level) in armor.skills { if let name = catalog.entry(EntryRef(.skills,id))?.english { innate[name,default:0] += level } }
+                }
+            }
+            combat.armorSkillLevels = innate; sunbreakCombat = combat
+        }
         notice = "已载入工作台武器及 \(damageSkills.selections.count) 项技能；请选择条件技能的当前状态。"
     }
     var cancellation: SearchCancellation?
@@ -289,6 +324,7 @@ typealias Category = DexCore.Category
         damageInput.element = (1...5).contains(element) ? element : 0
         damageInput.elementValue = damageInput.element == 0 ? 0 : (game == .sunbreak ? f.double("SpAtk1_Pt") : f.double("ElementValue") * 10)
         damageSkills.hiddenElement = f.int("ElementHidden") == 1
+        if game == .sunbreak { var combat = sunbreakCombat; combat.loadWeapon(f); sunbreakCombat = combat }
         damageSkills.hasStatus = game == .sunbreak ? f.int("SpAtk1_ID") > 5 || f.int("SpAtk2_ID") > 5 : ["poison", "paralysis", "sleep", "blast"].contains(f.text("Element"))
         if game == .sunbreak {
             let chars = Array(f.text("Sharp"))

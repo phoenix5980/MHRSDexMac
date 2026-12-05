@@ -5,7 +5,7 @@ final class MultiGameTests: XCTestCase {
     private var resources: URL { URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources/Imported") }
 
     func testSourceMotionsAndPerHitElementRounding() throws {
-        for (game, count) in [(Game.sunbreak, 1110), (.iceborne, 642), (.wilds, 2462)] {
+        for (game, count) in [(Game.sunbreak, 1208), (.iceborne, 642), (.wilds, 2462)] {
             let motions = try WeaponMotion.load(resourceURL: resources, game: game)
             XCTAssertEqual(motions.count, count)
             XCTAssertEqual(Set(motions.map(\.id)).count, count)
@@ -13,9 +13,12 @@ final class MultiGameTests: XCTestCase {
             XCTAssertTrue(motions.allSatisfy { !$0.rawMotion.isEmpty && !$0.elementText.isEmpty })
             for motion in motions where motion.unavailable == nil {
                 var input = DamageInput(); input.weaponType = motion.weaponType
-                let result = try DamageCalculator.calculateSequence(input, game: game, motion: motion, hitzones: [60, 45, 30])
+                var setup = DamageSkillSetup()
+                if motion.name == "刚心爆炸" { setup.selections = [.init(id:"Intrepid Heart",level:2)] }
+                let result = try DamageCalculator.calculateSequence(input, game: game, motion: motion, hitzones: [60, 45, 30],skills:setup)
                 XCTAssertTrue(result.total.expected.total.isFinite)
-                XCTAssertEqual(result.hits.count, motion.hits.count)
+                XCTAssertEqual(result.hits.count, result.calculatedHits.count)
+                if game != .sunbreak { XCTAssertEqual(result.hits.count, motion.hits.count) }
             }
         }
         let motions = try WeaponMotion.load(resourceURL: resources, game: .sunbreak)
@@ -31,8 +34,7 @@ final class MultiGameTests: XCTestCase {
         XCTAssertEqual(result.total.expected.total, 482.25)
         input.hits = 3
         XCTAssertEqual(try DamageCalculator.calculateSequence(input, game: .sunbreak, motion: spiral).total.expectedTotal, 1446.75)
-        let unsupported = try XCTUnwrap(motions.first { $0.unavailable != nil })
-        XCTAssertThrowsError(try DamageCalculator.calculateSequence(input, game: .sunbreak, motion: unsupported))
+        XCTAssertTrue(motions.allSatisfy { $0.unavailable == nil })
         input.weaponType = 1
         XCTAssertThrowsError(try DamageCalculator.calculateSequence(input, game: .sunbreak, motion: spiral))
         // Iceborne's old 0.5 elemental note must not overwrite the current 0.6.

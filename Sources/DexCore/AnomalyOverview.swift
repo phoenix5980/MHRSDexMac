@@ -17,6 +17,7 @@ public struct AnomalyOverviewState: Codable, Equatable, Sendable {
     public var useLevel = false
     public var level = 1
     public var method: AnomalyMethodFilter = .all
+    public var selectedID: Int?
     public init() {}
 
     public func includes(_ drop: AnomalyMaterialDrop) -> Bool {

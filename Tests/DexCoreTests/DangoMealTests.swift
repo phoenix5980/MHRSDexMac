@@ -70,15 +70,15 @@ final class DangoMealTests: XCTestCase {
         }
     }
 
-    func testFoodGameIsolationAndUnsupportedEffectsRemainVisible() throws {
+    func testFoodGameIsolationAndSpecialEffectsDoNotChangeGenericWeaponPanel() throws {
         let skills = setup([.init(skillID: 28, level: 4),.init(skillID: 24, level: 4),.init(skillID: 22, level: 4)])
         for game in [Game.iceborne, .wilds] {
             XCTAssertEqual(try DamageSkillEngine.resolve(DamageInput(), game: game, setup: skills).input.attack, 300)
         }
         let result = try DamageSkillEngine.resolve(DamageInput(), game: .sunbreak, setup: skills)
         XCTAssertEqual(result.input.attack, 315)
-        XCTAssertTrue(result.notes.contains { $0.contains("团子炮击术") && $0.contains("不计入") })
-        XCTAssertTrue(result.notes.contains { $0.contains("团子击晕术") && $0.contains("积蓄") })
+        XCTAssertEqual(result.input.physicalMultiplier,1)
+        XCTAssertEqual(result.input.elementMultiplier,1)
     }
 
     func testLegacySessionPreservedAndMealRoundTripsAndClears() throws {
