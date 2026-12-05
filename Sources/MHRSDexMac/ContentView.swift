@@ -210,6 +210,7 @@ struct DetailView: View {
                     }
                 }
                 if !detail.description.isEmpty { Text(detail.description).font(DexStyle.body).lineSpacing(6).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(20).background(accent.opacity(0.07), in: RoundedRectangle(cornerRadius: 14)) }
+                if let effect = detail.dangoEffect { DangoEffectsView(effect: effect) }
                 if !detail.stats.isEmpty {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), alignment: .leading)], alignment: .leading, spacing: 24) {
                         ForEach(detail.stats.indices, id: \.self) { i in VStack(alignment: .leading, spacing: 8) { Text(detail.stats[i].0).font(DexStyle.secondary).foregroundStyle(.secondary); Text(detail.stats[i].1).font(.system(size: 21, weight: .semibold, design: .rounded)).textSelection(.enabled) } }

@@ -200,7 +200,9 @@ public final class Catalog {
         case .melodies:
             stat("持续时间", "Duration", suffix: " 秒"); try description("ID_Wpn_HHSong_Des", "HHSong_ID", "HHSong_Des")
             try section("对应武器", ["狩猎笛"], "SELECT A.Wpn_ID,N.Wpn_Name_\(l) AS name FROM DB_WpntoHHSong A JOIN ID_Wpn_Name N USING(Wpn_ID) WHERE HHSong_ID=?", [id]) { r in DetailRow([r.text("name")], target: EntryRef(.weapons, r.int("Wpn_ID"))) }
-        case .dango: try description("ID_KtchSkl_Des", "KtchSkl_ID", "KtchSkl_Des")
+        case .dango:
+            try description("ID_KtchSkl_Des", "KtchSkl_ID", "KtchSkl_Des")
+            detail.dangoEffect = DangoEffects.effect(for: entry.reference, game: game)
         case .awards: try description("ID_Awd_Des", "Awd_ID", "Awd_Des")
         case .rampageSkills:
             try description("ID_RampSkl_Des", "RampSkl_ID", "RampSkl_Des"); try items("所需素材", "DB_ItmtoRampSkl", "RampSkl_ID")

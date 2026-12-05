@@ -59,6 +59,16 @@ import DexCore
                       let hardbone = catalog.entry(EntryRef(.items, 2893)),
                       try catalog.detail(hardbone).sections.first?.rows.count == 9 else { throw DexError("怪异化素材来源校验失败") }
                 print("Anomaly materials: 54 materials, 57 monsters; Dire Hardbone sources and links OK")
+                let dangoEntries = catalog.all(.dango)
+                guard dangoEntries.count == 56 else { throw DexError("团子技能数量校验失败") }
+                for entry in dangoEntries {
+                    guard let effect = try catalog.detail(entry).dangoEffect,
+                          effect.name == entry.name, !effect.metrics.isEmpty,
+                          effect.metrics.allSatisfy({ $0.values.count == 4 && $0.values.allSatisfy({ !$0.isEmpty }) }) else {
+                        throw DexError("团子技能等级效果缺失：\(entry.name)")
+                    }
+                }
+                print("Dango: all 56 skills have Lv.1–4 effects and source links")
                 for category in Category.allCases {
                     let entries = catalog.all(category)
                     for entry in [entries.first, entries.last].compactMap({ $0 }) { _ = try catalog.detail(entry) }
