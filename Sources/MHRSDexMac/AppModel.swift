@@ -370,6 +370,14 @@ typealias Category = DexCore.Category
         do { try sessionStore.save(session) }
         catch { self.error = "页面状态未能保存：\(error.localizedDescription)" }
     }
+    func flushForUpdate() throws {
+        guard writable, sessionWritable else { throw DexError("个人数据当前无法保存，请先处理页面中的保存提示，再更新。") }
+        cancellation?.cancel(); cancellation = nil; task?.cancel(); task = nil; isSearching = false
+        try sessionStore.save(session)
+        try FileManager.default.createDirectory(at: profileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(state).write(to: profileURL, options: .atomic)
+    }
     func resetPages() throws {
         try sessionStore.archiveBeforeReset()
         let page = section
@@ -404,6 +412,7 @@ typealias Category = DexCore.Category
     @Published private(set) var current: AppModel
     private var models: [Game: AppModel]
     private let preferenceURL = AppModel.profileRoot().appendingPathComponent("selected-game.txt")
+    func flushForUpdate() throws { for model in models.values { try model.flushForUpdate() } }
     init() {
         let url = AppModel.profileRoot().appendingPathComponent("selected-game.txt")
         let game = (try? String(contentsOf: url, encoding: .utf8)).flatMap(Game.init(rawValue:)) ?? .sunbreak
