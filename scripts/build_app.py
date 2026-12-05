@@ -7,6 +7,7 @@ resources = root / 'Resources/Imported'
 assert (resources / 'mhrs.sqlite').is_file(), 'Run scripts/import_resources.py first.'
 assert (resources / 'sunbreak-monster-states.json').is_file(), 'Run Scripts/import_monster_states.py first.'
 assert (resources / 'sunbreak-anomaly-materials.json').is_file(), 'Run scripts/import_anomaly_materials.py first.'
+assert (resources / 'sunbreak-decoration-unlocks.json').is_file(), 'Run scripts/import_decoration_unlocks.py first.'
 assert (resources / 'sunbreak-combat-provenance.json').is_file(), 'Run scripts/import_sunbreak_combat.py after import_motions.py.'
 for game in ('sunbreak', 'iceborne', 'wilds'):
     assert (resources / f'{game}-motions.json').is_file(), 'Run scripts/import_motions.py first.'
@@ -30,7 +31,7 @@ source = provenance.get('source')
 if isinstance(source, str) and Path(source).is_absolute():
     provenance['source'] = Path(source).name
     provenance_file.write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + '\n')
-info = {'CFBundleName':'MHRS Dex Mac','CFBundleDisplayName':'MHRS Dex Mac','CFBundleIdentifier':'app.phoenix.mhrsdex.mac','CFBundleExecutable':'MHRSDexMac','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.4.0','CFBundleVersion':'13','LSMinimumSystemVersion':'14.0','NSHighResolutionCapable':True,'LSApplicationCategoryType':'public.app-category.reference','NSHumanReadableCopyright':'Local independent Mac application. Data: Ping’s MHRS Dex, Gathering Hall Studios, MHDB, kuroyonhon, MHRice. Monster Hunter content: CAPCOM / respective rights holders.'}
+info = {'CFBundleName':'MHRS Dex Mac','CFBundleDisplayName':'MHRS Dex Mac','CFBundleIdentifier':'app.phoenix.mhrsdex.mac','CFBundleExecutable':'MHRSDexMac','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.4.1','CFBundleVersion':'14','LSMinimumSystemVersion':'14.0','NSHighResolutionCapable':True,'LSApplicationCategoryType':'public.app-category.reference','NSHumanReadableCopyright':'Local independent Mac application. Data: Ping’s MHRS Dex, Gathering Hall Studios, MHDB, kuroyonhon, MHRice. Monster Hunter content: CAPCOM / respective rights holders.'}
 index = json.loads((resources/'image-index.json').read_text())
 icon = resources / index['ui-n.$this.Icon']
 shutil.copyfile(icon,bundle_resources/'AppIcon.png')

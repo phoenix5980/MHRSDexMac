@@ -11,6 +11,7 @@ public final class Catalog {
     private var imageIndex: [String: String] = [:]
     private var lookup: [EntryRef: Entry] = [:]
     private var anomalyMaterials: [AnomalyMaterialDrop] = []
+    private var decorationUnlocks: [EntryRef: DecorationUnlock] = [:]
 
     public init(resourceURL: URL, language: Int = 1, game: Game = .sunbreak) throws {
         self.resourceURL = resourceURL
@@ -26,6 +27,12 @@ public final class Catalog {
             entries[category] = rows.map { Entry(reference: EntryRef(category, $0.int(category.prefix + "_ID")), fields: $0) }
             for entry in entries[category]! { lookup[entry.reference] = entry }
         }
+        decorationUnlocks = try DecorationUnlock.load(resourceURL: resourceURL)
+        let decorationRefs = Set((all(.decorations) + all(.rampageDecorations)).map(\.reference))
+        guard Set(decorationUnlocks.keys) == decorationRefs,
+              decorationUnlocks.values.allSatisfy({ unlock in
+                  unlock.requirements.allSatisfy { $0.target.map { lookup[$0] != nil } ?? true }
+              }) else { throw DexError("装饰珠解锁资料未完整匹配当前图鉴") }
         let armorSkills = try skillMap("DB_SklTreetoAmr", key: "Amr_ID")
         let decorationSkills = try skillMap("DB_SklTreetoDco", key: "Dco_ID")
         let armor = all(.armor).map { e in ArmorPiece(id: e.id, part: e.fields.int("Part"), gender: e.fields.int("MorF"), rank: e.fields.int("Rank"), defense: e.fields.int("MaxDef"), slots: e.slots, skills: armorSkills[e.id] ?? [:]) }
@@ -169,6 +176,7 @@ public final class Catalog {
                 try skills("DB_SklTreetoAmr", "Amr_ID"); try items("生产素材", "DB_ItmtoAmr", "Amr_ID")
             } else { try items("生产素材", "DB_ItmtoPaliAmr", "PaliAmr_ID") }
         case .decorations:
+            detail.decorationUnlock = decorationUnlocks[entry.reference]
             stat("所需插槽", "Slot"); stat("生产费", "Price", suffix: " z")
             try skills("DB_SklTreetoDco", "Dco_ID"); try items("生产素材", "DB_ItmtoDco", "Dco_ID")
         case .skills:
@@ -222,6 +230,7 @@ public final class Catalog {
         case .rampageSkills:
             try description("ID_RampSkl_Des", "RampSkl_ID", "RampSkl_Des"); try items("所需素材", "DB_ItmtoRampSkl", "RampSkl_ID")
         case .rampageDecorations:
+            detail.decorationUnlock = decorationUnlocks[entry.reference]
             stat("所需百龙插槽", "Slot"); stat("生产费", "Price", suffix: " z"); try items("生产素材", "DB_ItmtoRampDco", "RampDco_ID")
             detail.sections.append(DetailSection("百龙技能", ["技能"], [DetailRow([name(.rampageSkills, f.int("RampSkl_ID"))], target: EntryRef(.rampageSkills, f.int("RampSkl_ID")))]))
         case .expeditions:

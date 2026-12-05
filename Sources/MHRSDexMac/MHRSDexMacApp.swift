@@ -61,6 +61,15 @@ import DexCore
                       let hardbone = catalog.entry(EntryRef(.items, 2893)),
                       try catalog.detail(hardbone).sections.first?.rows.count == 9 else { throw DexError("怪异化素材来源校验失败") }
                 print("Anomaly materials: 54 materials, 57 monsters; Dire Hardbone sources and links OK")
+                let decorations = catalog.all(.decorations) + catalog.all(.rampageDecorations)
+                guard decorations.count == 278 else { throw DexError("装饰珠数量校验失败") }
+                for entry in decorations {
+                    guard let unlock = try catalog.detail(entry).decorationUnlock,
+                          !unlock.requirements.isEmpty, !unlock.sources.isEmpty else {
+                        throw DexError("装饰珠解锁条件缺失：\(entry.name)")
+                    }
+                }
+                print("Decoration unlocks: all 244 normal + 34 rampage decorations, requirements and links OK")
                 let dangoEntries = catalog.all(.dango)
                 guard dangoEntries.count == 56 else { throw DexError("团子技能数量校验失败") }
                 for entry in dangoEntries {

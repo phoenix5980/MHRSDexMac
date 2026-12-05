@@ -146,6 +146,7 @@ public struct EntryDetail {
     public var description: String = ""
     public var dangoEffect: DangoEffect?
     public var skillEffect: SkillEffect?
+    public var decorationUnlock: DecorationUnlock?
 }
 
 public struct Skill: Identifiable, Sendable {

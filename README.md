@@ -4,11 +4,11 @@
 
 ## 使用
 
-应用版本 **0.4.0**，支持 **Apple Silicon（M 系列）与 macOS 14 及以上**。
+应用版本 **0.4.1**，支持 **Apple Silicon（M 系列）与 macOS 14 及以上**。
 
-首次安装可从 [GitHub Release](https://github.com/phoenix5980/MHRSDexMac/releases/latest) 下载 [Mac 安装包（ZIP）](https://github.com/phoenix5980/MHRSDexMac/releases/download/v0.4.0/MHRS-Dex-Mac-0.4.0-arm64.zip)，解压后把 `MHRS Dex Mac.app` 拖入“应用程序”或 `~/Applications/`，双击打开。安装包已内置离线资料，无需自行导入数据或安装开发工具；左上角可切换崛起／曙光、世界／冰原和荒野。
+首次安装可从 [GitHub Release](https://github.com/phoenix5980/MHRSDexMac/releases/latest) 下载 [Mac 安装包（ZIP）](https://github.com/phoenix5980/MHRSDexMac/releases/download/v0.4.1/MHRS-Dex-Mac-0.4.1-arm64.zip)，解压后把 `MHRS Dex Mac.app` 拖入“应用程序”或 `~/Applications/`，双击打开。安装包已内置离线资料，无需自行导入数据或安装开发工具；左上角可切换崛起／曙光、世界／冰原和荒野。
 
-从 0.3.6 起，在菜单 **MHRS Dex Mac → 检查更新…** 查看 GitHub 最新正式版本和更新说明，点击 **更新并重新启动** 即可完成下载、校验、替换和重新打开。下载时可以取消；网络失败可重试。配装、护石、收藏、三作页面记录和游戏选择均保留。“关于”自动读取应用包版本，本版为 `Version 0.4.0 (13)`。0.3.5 及更早版本需要先手动安装 0.3.6 或更新版本一次。
+从 0.3.6 起，在菜单 **MHRS Dex Mac → 检查更新…** 查看 GitHub 最新正式版本和更新说明，点击 **更新并重新启动** 即可完成下载、校验、替换和重新打开。下载时可以取消；网络失败可重试。配装、护石、收藏、三作页面记录和游戏选择均保留。“关于”自动读取应用包版本，本版为 `Version 0.4.1 (14)`。0.3.5 及更早版本需要先手动安装 0.3.6 或更新版本一次。
 
 安装前会备份个人数据和旧应用至个人数据目录的 `Update Backups/<更新编号>/`；新版未能确认启动时恢复旧应用及更新前的数据。自动更新只接受本仓库的正式 Release，核对安装包大小、SHA-256、应用标识、版本、架构和签名。当前应用目录必须可写；若从只读磁盘或受保护目录运行，请先移入个人 `~/Applications/` 后重开。更新过程无需管理员权限，也不关闭系统安全检查。
 
@@ -27,6 +27,7 @@
 11. “团子技能”收录全部 56 项的 Lv.1–4 数值、倍率、触发概率、持续时间与适用条件；宽窗口并排比较四级，窄窗口逐级显示。普通竹签为 Lv.2，跃动竹签从上到下为 Lv.4／3／1。资料分歧和未确认项在对应条目中标明，附可打开的来源链接；效果表可离线查看。
 12. 曙光计算器“猫饭 · 团子技能”可选 3 种技能、等级与当前发动状态。短期催眠术、火场怪力、健身术、逃跑术 Lv.4、射击术及粗暴射击自动计入适用伤害；射击术可选概率期望／本次触发／本次未触发。火场怪力覆盖装备同类倍率，健身术与怪力种子可选择当前同组增益，避免重复叠加。全部选择随页面保存和清空。
 13. 曙光装备技能详情覆盖全部 147 项、459 个等级，列出数值、倍率、时长、条件与代价；计算器技能卡片同时显示当前等级效果。原资料缺失的抑制偏移 Lv.3 已补充。快吃等精确参数未确认、以及不同来源存在分歧的项目单独标明。
+14. 崛起／曙光全部 244 颗普通装饰珠及 34 颗百龙装饰珠显示解锁条件：任务进度、关键怪物、首次取得的关键素材、研究等级例外。点击条件中的任务／怪物／素材可跳转详情；怪异素材显示最低讨究任务等级及来源怪物。条件、制作材料和自行开放任务的进度分别标明。
 
 个人数据目录为 `~/Library/Application Support/MHRS Dex Mac/`。曙光沿用 `user.json`，另两作使用 `user-iceborne.json`、`user-wilds.json`；收藏、护石和配装互不混用。菜单 File 可导出当前游戏 JSON 备份。页面状态另存于 `session-sunbreak.json`、`session-iceborne.json`、`session-wilds.json`，每次修改原子保存：上次页面、各图鉴检索／筛选／选中条目、工作台草稿、自动配装条件和结果、计算器输入／技能／动作／炼化／展开项、选择器检索，以及未保存的护石编辑表单。护石页面可“继续编辑”。弹窗和临时提示不自动弹出，滚动位置及窗口分栏宽度不属于输入记录。
 
@@ -50,6 +51,7 @@ python3 scripts/import_motions.py
 python3 scripts/import_sunbreak_combat.py
 python3 scripts/import_monster_states.py
 python3 scripts/import_anomaly_materials.py
+python3 scripts/import_decoration_unlocks.py
 swift test
 python3 scripts/build_app.py
 ```
@@ -96,6 +98,8 @@ python3 scripts/build_app.py
 - 怪物怒态／肉质：[kuroyonhon 怪物表](https://kuroyonhon.com/mhrisesb/monster.php)；全部 78 种怒后倍率与 [MHRice 解包数据](https://mhrise.mhrice.info/monster.html)逐一交叉核对，凶化资格以解包资料的怪异讨究身份与怪异数据段共同判断，排除克服古龙及霸主。导入时保留原文形态、来源 URL、页面快照及 `monster-states-provenance.json` 的 SHA-256。
 - 怪异素材：[MHRice 怪物奖励表](https://mhrise.mhrice.info/monster.html)，54 种素材、57 种怪物、564 条来源范围。按怪物可出现的最低等级裁剪原始奖励区间，再合并同一获取方式的连续区间；不把高等级追加报酬当成剥取素材。原始数量／概率保留于来源快照及 `anomaly-rewards-raw.json`，打包 `anomaly-materials-provenance.json` 记录 SHA-256；不改写原 SQLite 数据。
 
+装饰珠解锁参考[巴哈姆特全装饰品解锁表 Ver.16](https://forum.gamer.com.tw/C.php?bsn=5786&snA=167497)，按名称完整匹配 278 个稳定 ID，并与 [MHRice 普通技能](https://mhrise.mhrice.info/skill.html)和[百龙技能](https://mhrise.mhrice.info/hyakuryu_skill.html)的解锁字段逐条核对。采用解包的进度、关键怪物与明确标记 `Key` 的素材；其余制作材料不当作解锁触发。劫血龙珠研究等级 111 另与 [GameWith](https://gamewith.jp/mhrize/article/show/376388)核对。铁壁珠Ⅱ、破龙珠Ⅱ、打磨珠、背击珠的来源差异在条目中保留说明；讨究等级沿用已验证的素材掉落表。`decoration-unlocks-provenance.json` 保留源页与输出哈希，原 SQLite 不改写。
+
 团子等级参数以[曙光解包参考表的“团子”页](https://docs.qq.com/sheet/DRnVXcXREV2hXRmZx?tab=hmvihu)为主，结合 [kuroyonhon](https://kuroyonhon.com/mhrisesb/program/sskill.php)、[凡人猎人数据库](https://bonjin-hunter-db.com/dangoskill-list/)及各条目所列实测资料补全含义。短期催眠术高等级持续 8 分钟；射击术列出触发率与平均倍率；弱小招来按体力档位说明，不虚构统一减血倍率。炮击术 Lv.3 部分触发率、生命力 Lv.2 等存在来源分歧，保留说明。计算器仅应用用户选中的当前有效效果，保留武器基础输入。
 
 装备技能数值参考同一文档的[本体技能](https://docs.qq.com/sheet/DRnVXcXREV2hXRmZx?tab=ewogfu)与 [sb技能](https://docs.qq.com/sheet/DRnVXcXREV2hXRmZx?tab=BB08J2)两页，并与 [kuroyonhon 技能资料](https://kuroyonhon.com/mhrisesb/program/skill.php)交叉核对。按曙光规则整理本体技能，原 SQLite 不改写；各条目展示来源及尚未确认的参数。
@@ -103,6 +107,8 @@ python3 scripts/build_app.py
 许可证、来源和导入清单随本地构建的应用打包于 `Contents/Resources/Data/`。怪物猎人内容及图像归 CAPCOM／相应权利人。公开仓库仅包含应用源码、测试和导入脚本，游戏资源、个人配置及本地工作记录不随仓库上传。
 
 ## 验证与维护
+
+0.4.1 已通过 93 项测试，新增全部装饰珠解锁覆盖、关键素材与任务／研究等级区分、来源差异、语言与游戏隔离、损坏资料拒绝加载检查。打包数据校验也检查全部 278 条解锁资料及跳转链接。资料核对不等同于在新存档中逐条实测解锁。
 
 0.4.0 已通过 88 项测试，覆盖炮击等级与猫饭分支、榴弹／强属性瓶、属性弹／速射、箭型／瓶／蓄力、龙气转换、特殊技能适用范围、异常与 KO 积蓄、旧版页面兼容、怪异素材选中项及全部动作可计算性。数据表和公式测试不代表所有组合均已在游戏中逐项实测；来源分歧仍保留标注。旧有技能数值、其他游戏公式与更新器测试同时回归。
 
