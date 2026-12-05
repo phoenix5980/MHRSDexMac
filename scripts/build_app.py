@@ -19,6 +19,13 @@ macos = app / 'Contents/MacOS'; macos.mkdir(parents=True)
 bundle_resources = app / 'Contents/Resources'; bundle_resources.mkdir()
 shutil.copy2(bin_dir/'MHRSDexMac', macos/'MHRSDexMac')
 shutil.copytree(resources, bundle_resources/'Data')
+# Keep source attribution without including the builder's local directory.
+provenance_file = bundle_resources/'Data/provenance.json'
+provenance = json.loads(provenance_file.read_text())
+source = provenance.get('source')
+if isinstance(source, str) and Path(source).is_absolute():
+    provenance['source'] = Path(source).name
+    provenance_file.write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + '\n')
 info = {'CFBundleName':'MHRS Dex Mac','CFBundleDisplayName':'MHRS Dex Mac','CFBundleIdentifier':'app.phoenix.mhrsdex.mac','CFBundleExecutable':'MHRSDexMac','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.3.4','CFBundleVersion':'8','LSMinimumSystemVersion':'14.0','NSHighResolutionCapable':True,'LSApplicationCategoryType':'public.app-category.reference','NSHumanReadableCopyright':'Local independent Mac application. Data: Ping’s MHRS Dex, Gathering Hall Studios, MHDB, kuroyonhon, MHRice. Monster Hunter content: CAPCOM / respective rights holders.'}
 index = json.loads((resources/'image-index.json').read_text())
 icon = resources / index['ui-n.$this.Icon']
