@@ -4,9 +4,11 @@
 
 ## 使用
 
-应用版本 **0.3.4**，支持 **Apple Silicon（M 系列）与 macOS 14 及以上**。
+应用版本 **0.3.5**，支持 **Apple Silicon（M 系列）与 macOS 14 及以上**。
 
-从 [GitHub Release](https://github.com/phoenix5980/MHRSDexMac/releases/latest) 下载 [Mac 安装包（ZIP）](https://github.com/phoenix5980/MHRSDexMac/releases/download/v0.3.4/MHRS-Dex-Mac-0.3.4-arm64.zip)，解压后把 `MHRS Dex Mac.app` 拖入“应用程序”或 `~/Applications/`，双击打开。安装包已内置离线资料，无需自行导入数据或安装开发工具；左上角可切换崛起／曙光、世界／冰原和荒野。更新时先退出旧版，再替换应用；个人配置保存在下述独立目录中。
+从 [GitHub Release](https://github.com/phoenix5980/MHRSDexMac/releases/latest) 下载 [Mac 安装包（ZIP）](https://github.com/phoenix5980/MHRSDexMac/releases/download/v0.3.5/MHRS-Dex-Mac-0.3.5-arm64.zip)，解压后把 `MHRS Dex Mac.app` 拖入“应用程序”或 `~/Applications/`，双击打开。安装包已内置离线资料，无需自行导入数据或安装开发工具；左上角可切换崛起／曙光、世界／冰原和荒野。更新时先退出旧版，再替换应用；个人配置保存在下述独立目录中。
+
+0.3.5 修正“关于”窗口仍显示 0.3.1 的问题，版本与构建号自动读取应用包信息；本版显示 `Version 0.3.5 (9)`。功能与离线数据沿用 0.3.4。
 
 当前包采用 ad-hoc 签名，尚未经过 Apple 公证。若首次打开提示无法验证开发者，确认下载来自本仓库后，可在尝试打开后前往“系统设置 → 隐私与安全性 → 仍要打开”，参见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。Release 同时提供 `SHA256SUMS.txt`；在下载目录运行 `shasum -a 256 -c SHA256SUMS.txt` 可校验安装包。当前未提供 Intel 安装包。
 
@@ -86,6 +88,8 @@ python3 scripts/build_app.py
 许可证、来源和导入清单随本地构建的应用打包于 `Contents/Resources/Data/`。怪物猎人内容及图像归 CAPCOM／相应权利人。公开仓库仅包含应用源码、测试和导入脚本，游戏资源、个人配置及本地工作记录不随仓库上传。
 
 ## 验证与维护
+
+0.3.5 已通过 release 构建、签名、打包数据验证和隔离 GUI 检查，“关于”实际显示 `Version 0.3.5 (9)`；全部离线资源与 0.3.4 一致。本次只修改版本显示，未重跑下述配装与计算器测试。
 
 `swift test` 测试配装插槽分配、无解、取消、候选剪枝、CSV 和数据库关联查询。
 打包可执行文件支持 `--verify-data` 校验三作数据、真实配装与动作覆盖；`--verify-session --profile <独立测试目录>` 验证切页、游戏隔离、重新创建模型后的磁盘恢复与清空。

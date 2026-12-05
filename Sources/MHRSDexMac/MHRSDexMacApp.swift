@@ -107,7 +107,7 @@ import DexCore
         }
             .defaultSize(width: 1380, height: 880)
             .commands {
-                CommandGroup(replacing: .appInfo) { Button("关于 MHRS Dex Mac") { NSApplication.shared.orderFrontStandardAboutPanel(options: [.applicationName: "MHRS Dex Mac", .applicationVersion: "0.3.1", .credits: NSAttributedString(string: "崛起／曙光 · 世界／冰原 · 荒野\n数据：Ping’s MHRS Dex、Gathering Hall Studios、MHDB\n伤害公式参考：kuroyonhon.com\n离线快照及收录范围见各作图鉴来源。\n怪物猎人内容及图片归 CAPCOM / 相应权利人所有。")]) } }
+                CommandGroup(replacing: .appInfo) { Button("关于 MHRS Dex Mac") { NSApplication.shared.orderFrontStandardAboutPanel(options: [.applicationName: "MHRS Dex Mac", .credits: NSAttributedString(string: "崛起／曙光 · 世界／冰原 · 荒野\n数据：Ping’s MHRS Dex、Gathering Hall Studios、MHDB\n伤害公式参考：kuroyonhon.com\n离线快照及收录范围见各作图鉴来源。\n怪物猎人内容及图片归 CAPCOM / 相应权利人所有。")]) } }
                 CommandGroup(after: .saveItem) { Button("导出当前游戏个人数据备份…") { library.current.exportBackup() }; Button("打开个人数据目录") { library.current.revealProfile() } }
             }
     }

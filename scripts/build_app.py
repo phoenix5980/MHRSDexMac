@@ -26,7 +26,7 @@ source = provenance.get('source')
 if isinstance(source, str) and Path(source).is_absolute():
     provenance['source'] = Path(source).name
     provenance_file.write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + '\n')
-info = {'CFBundleName':'MHRS Dex Mac','CFBundleDisplayName':'MHRS Dex Mac','CFBundleIdentifier':'app.phoenix.mhrsdex.mac','CFBundleExecutable':'MHRSDexMac','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.3.4','CFBundleVersion':'8','LSMinimumSystemVersion':'14.0','NSHighResolutionCapable':True,'LSApplicationCategoryType':'public.app-category.reference','NSHumanReadableCopyright':'Local independent Mac application. Data: Ping’s MHRS Dex, Gathering Hall Studios, MHDB, kuroyonhon, MHRice. Monster Hunter content: CAPCOM / respective rights holders.'}
+info = {'CFBundleName':'MHRS Dex Mac','CFBundleDisplayName':'MHRS Dex Mac','CFBundleIdentifier':'app.phoenix.mhrsdex.mac','CFBundleExecutable':'MHRSDexMac','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.3.5','CFBundleVersion':'9','LSMinimumSystemVersion':'14.0','NSHighResolutionCapable':True,'LSApplicationCategoryType':'public.app-category.reference','NSHumanReadableCopyright':'Local independent Mac application. Data: Ping’s MHRS Dex, Gathering Hall Studios, MHDB, kuroyonhon, MHRice. Monster Hunter content: CAPCOM / respective rights holders.'}
 index = json.loads((resources/'image-index.json').read_text())
 icon = resources / index['ui-n.$this.Icon']
 shutil.copyfile(icon,bundle_resources/'AppIcon.png')
