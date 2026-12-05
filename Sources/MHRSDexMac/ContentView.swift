@@ -216,6 +216,7 @@ struct DetailView: View {
                         ForEach(detail.stats.indices, id: \.self) { i in VStack(alignment: .leading, spacing: 8) { Text(detail.stats[i].0).font(DexStyle.secondary).foregroundStyle(.secondary); Text(detail.stats[i].1).font(.system(size: 21, weight: .semibold, design: .rounded)).textSelection(.enabled) } }
                     }.padding(22).dexCard()
                 }
+                if let effect = detail.skillEffect { SkillEffectsView(effect: effect) }
                 if entry.reference.category == .weapons && entry.fields.int("Wpn_Type_ID") < 12 { SharpnessBar(raw: entry.fields.text("Sharp"), imported: entry.fields.text("SharpValues")) }
                 ForEach(detail.sections) { section in DetailTable(section: section) }
                 if detail.sections.isEmpty && detail.description.isEmpty { Text("该条目的基础参数见上方。").font(DexStyle.secondary).foregroundStyle(.secondary) }

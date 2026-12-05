@@ -22,6 +22,7 @@ struct DamageView: View {
                     }
                     weaponPanel
                     if model.game == .sunbreak { AugmentationPanel() }
+                    if model.game == .sunbreak { DangoMealPanel() }
                     DamageSkillsPanel()
                     targetPanel
                     motionPanel
@@ -36,7 +37,7 @@ struct DamageView: View {
                         Text("从武器基础面板出发，按本作技能等级和当前发动状态自动换算。物理使用动作值；属性按每一击的属性补正与肉质计算。").font(DexStyle.secondary)
                         Text(model.game == .wilds ? "荒野的物理、属性各保留一位小数后相加。" : "物理、属性各四舍五入为整数后相加。")
                         Text("会心期望按取整后的各分支加权；负会心仅降低物理。近战使用斩味，弓弩不使用斩味。").font(DexStyle.secondary)
-                        Text("整套动作使用你选择的当前技能状态，不模拟中途叠层、持续时间或触发概率。曙光双刀可跟随动作形态套用鬼人化；其他武器状态、旋律、专用伤害和未列出的技能尚未自动计算。").font(DexStyle.caption).foregroundStyle(.secondary)
+                        Text("整套动作使用你选择的当前技能状态，不模拟中途叠层或持续时间。团子射击术可按触发概率求期望，其余条件效果按当前发动状态计算。曙光双刀可跟随动作形态套用鬼人化；其他武器状态、旋律、专用伤害和未列出的技能尚未自动计算。").font(DexStyle.caption).foregroundStyle(.secondary)
                         Link("参考本作公式与动作值 · kuroyonhon", destination: model.game.calculatorURL).font(DexStyle.secondary)
                     }.padding(22).dexCard()
                 }.padding(28).frame(maxWidth: 900).frame(maxWidth: .infinity, alignment: .topLeading)

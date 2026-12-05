@@ -22,6 +22,9 @@ public struct DamageInput: Codable, Sendable {
     public var hits = 1
     /// Iceborne rounds true elemental attack separately for each critical branch.
     public var roundElementBeforeHitzone = false
+    /// Optional per-hit physical proc, evaluated after each branch's rounding.
+    public var physicalProcChance: Double?
+    public var physicalProcMultiplier: Double?
     public init() {}
 }
 
@@ -59,9 +62,15 @@ public enum DamageCalculator {
         let baseRaw = raw * input.motionValue / 100 * input.physicalHitzone / 100 * (melee ? rawSharpness[input.sharpness] : 1) * input.physicalMultiplier * input.questMultiplier
         let elementFactor = input.elementMotion * input.elementHitzone / 100 * (melee ? elementSharpness[input.sharpness] : 1) * input.elementMultiplier * input.questMultiplier
         let precision = game == .wilds ? 10.0 : 1.0
+        let procChance = input.physicalProcChance ?? 0
+        let procMultiplier = input.physicalProcMultiplier ?? 1
+        guard procChance.isFinite, (0...1).contains(procChance), procMultiplier.isFinite,
+              (1...10).contains(procMultiplier) else { throw DexError("伤害触发概率或倍率无效。") }
         func hit(_ critical: Double, _ elemental: Double) -> DamageResult.Hit {
             let elementalAttack = input.roundElementBeforeHitzone ? (element * elemental).rounded() : element * elemental
-            return .init(physical: (baseRaw * critical * precision).rounded() / precision, element: (elementalAttack * elementFactor * precision).rounded() / precision)
+            let ordinary = (baseRaw * critical * precision).rounded() / precision
+            let triggered = (baseRaw * critical * procMultiplier * precision).rounded() / precision
+            return .init(physical: ordinary * (1 - procChance) + triggered * procChance, element: (elementalAttack * elementFactor * precision).rounded() / precision)
         }
         let normal = hit(1,1), critical = hit(input.criticalMultiplier,input.criticalElementMultiplier), negative = hit(0.75,1)
         let probability = abs(input.affinity) / 100

@@ -101,6 +101,10 @@ struct DamageSkillsPanel: View {
                 }.labelsHidden().accessibilityLabel(skill.name + "发动状态")
             }
             if !definition.note.isEmpty { Text(definition.note).font(DexStyle.caption).foregroundStyle(.secondary) }
+            if let effect = SkillEffects.effect(english: skill.id, game: model.game), let values = effect.level(skill.level) {
+                Text(values).font(DexStyle.secondary).lineSpacing(4).textSelection(.enabled)
+                if !effect.caveats.isEmpty { Text(effect.caveats.joined(separator: "\n")).font(DexStyle.caption).foregroundStyle(.orange) }
+            }
         }.padding(14).dexCard()
     }
     private func binding(_ id: String, _ key: WritableKeyPath<DamageSkillSelection, Int>) -> Binding<Int> {

@@ -1,6 +1,29 @@
 import Foundation
 import DexCore
 
+@MainActor func verifyDangoMeal(library: GameLibrary) throws {
+    library.select(.sunbreak)
+    let model = library.current
+    model.section = "damage"; model.resetCurrentPage()
+    var meal = DangoMeal()
+    meal.slots[0] = .init(skillID: 28, level: 4)
+    meal.slots[1] = .init(skillID: 3, level: 2, active: false)
+    model.damageSkills.dango = meal
+    model.damageSkills.selections = [.init(id: "Mail of Hellfire", level: 3, state: 1)]
+    model.damageSkills.scroll = 0
+    let resolved = try DamageSkillEngine.resolve(model.damageInput, game: .sunbreak, setup: model.resolvedDamageSkills)
+    guard resolved.input.attack == 350 else { throw DexError("Dango did not update the effective panel") }
+    model.section = "skills"; library.select(.iceborne)
+    guard library.current.damageSkills.dango == nil else { throw DexError("Dango leaked into Iceborne") }
+    library.select(.sunbreak); model.section = "damage"
+    let reopened = AppModel(game: .sunbreak)
+    guard reopened.damageSkills.dango == meal, reopened.damageSkills.scroll == 0,
+          reopened.damageSkills.selections == model.damageSkills.selections else { throw DexError("Dango or equipment skills were not restored") }
+    reopened.resetCurrentPage()
+    guard AppModel(game: .sunbreak).damageSkills.dango == nil else { throw DexError("Dango reset was not saved") }
+    print("Dango passed: effective panel, navigation, game isolation, disk restoration and durable page reset.")
+}
+
 @MainActor func verifyAnomalyOverview(library: GameLibrary) throws {
     library.select(.sunbreak)
     let model = library.current

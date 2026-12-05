@@ -145,6 +145,7 @@ public struct EntryDetail {
     public var sections: [DetailSection] = []
     public var description: String = ""
     public var dangoEffect: DangoEffect?
+    public var skillEffect: SkillEffect?
 }
 
 public struct Skill: Identifiable, Sendable {

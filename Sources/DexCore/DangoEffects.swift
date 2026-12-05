@@ -1,7 +1,7 @@
 import Foundation
 
 /// Sunbreak kitchen skill IDs are the original Dex IDs (dump index + 1).
-/// Reference text only; these values do not silently change calculator inputs.
+/// Reference text; calculator selections are resolved explicitly by DamageSkillEngine.
 public struct DangoEffect: Identifiable, Sendable {
     public let id: Int
     public let name: String
@@ -183,7 +183,8 @@ public enum DangoEffects {
                 .init("决胜姿势 2\n需保持时间", "5 秒", "5 秒", "4 秒", "2 秒"),
                 .init("攻击力", "+10", "+15", "+15", "+15"),
                 .init("加成持续时间", repeating: "30 秒")
-            ], sources: [.bonjin]),
+            ], notes: ["与怪力种子、焰蝶共用一个攻击增益组，不叠加；计算器可选择当前生效的一项。"],
+                  caveats: ["姿势所需时间按腾讯参考表；kuroyonhon 的 Lv.1–4 记为 6／4／5／0 秒，与此表不同。攻击加算值和 30 秒持续时间一致。"], sources: [.bonjin, .kuroyonhon]),
             .init(31, "团子报酬金保险", [
                 .init("首次力尽\n不计入任务的概率", "50%", "100%", "100%", "100%"),
                 .init("力尽者防御增加", "+0", "+0", "+100", "+200"),

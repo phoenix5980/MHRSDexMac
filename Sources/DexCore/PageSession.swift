@@ -85,6 +85,7 @@ public struct PageSession: Codable, Sendable {
     }
     public func validate(for game: Game) throws {
         guard version == 1, self.game == game else { throw DexError("页面记录的版本或游戏不匹配") }
+        try damageSkills.dango?.validate()
         if let overview = anomalyOverview, !(1...300).contains(overview.level) { throw DexError("怪异素材总览的讨究等级无效") }
         guard draft.armorIDs.count == 5, searchReport?.builds.allSatisfy({ $0.armorIDs.count == 5 }) ?? true,
               damageHitzones.count == 3, damageSkills.originalHitzones.count == 3,

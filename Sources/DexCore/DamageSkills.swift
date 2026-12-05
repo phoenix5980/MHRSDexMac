@@ -40,6 +40,8 @@ public struct DamageSkillSetup: Codable, Sendable {
     public var mightSeed = false
     public var demonPowder = false
     public var manualCritical = false
+    /// Optional so sessions saved before 0.3.8 decode without resetting any fields.
+    public var dango: DangoMeal?
     public init() {}
 }
 
@@ -152,6 +154,8 @@ public enum DamageSkillEngine {
         func state(_ id: String) -> Int { selected[id]?.state ?? 0 }
         func value(_ values: [Double], _ level: Int) -> Double { level > 0 ? values[min(level, values.count) - 1] : 0 }
         let world = game == .iceborne, wilds = game == .wilds, rise = game == .sunbreak
+        let meal = rise ? setup.dango : nil
+        try meal?.validate()
         let type = base.weaponType, melee = type < 12
         let baseRaw = base.attack / (base.displayedAttack ? DamageCalculator.displayFactor(game: game, weaponType: type) : 1)
         var baseElement = base.element == 0 ? 0 : base.elementValue
@@ -174,8 +178,25 @@ public enum DamageSkillEngine {
         if setup.powercharm { rawAdd += 6 }
         if setup.powertalon && !wilds { rawAdd += 9 }
         rawAdd += setup.demondrug == 1 ? 5 : setup.demondrug == 2 ? 7 : 0
-        if setup.mightSeed { rawAdd += 10 }
+        let trainer = meal?.level(30) ?? 0
+        if setup.mightSeed && !(trainer > 0 && meal?.preferTrainer == true) { rawAdd += 10 }
         if setup.demonPowder { rawAdd += 10 }
+        if let meal {
+            let booster = meal.level(28)
+            rawAdd += value([6,9,12,15], booster)
+            if booster > 0 { notes.append("团子短期催眠术 Lv.\(booster)：攻击 +\(Int(value([6,9,12,15], booster)))，按当前有效期计算。") }
+            if trainer > 0 {
+                if !setup.mightSeed || meal.preferTrainer {
+                    rawAdd += value([10,15,15,15], trainer)
+                    notes.append("团子健身术：攻击 +\(trainer == 1 ? 10 : 15)；同组怪力种子不重复叠加。")
+                } else { notes.append("团子健身术未叠加：当前同组增益选用怪力种子 +10。") }
+            }
+            if meal.level(52) == 4 { rawAdd += 20; notes.append("团子逃跑术 Lv.4：飞扑增益中，攻击 +20。") }
+            for slot in meal.slots where slot.skillID > 0 && slot.active && ![3,14,20,28,30,52].contains(slot.skillID) {
+                let name = DangoEffects.all.first { $0.id == slot.skillID }?.name ?? "团子"
+                notes.append(name + "：" + DangoMeal.calculationNote(slot.skillID))
+            }
+        }
         if rise && type == 4 {
             if setup.dualBladeMode == 1 { elementMultiplier *= 1.2 }
             if setup.dualBladeMode == 2 { elementMultiplier *= 1.35 }
@@ -216,7 +237,10 @@ public enum DamageSkillEngine {
         let guardLevel = level("Offensive Guard")
         if guardLevel > 0 { rawMultiply(1 + Double(guardLevel) * 0.05) }
         let heroics = level("Heroics")
-        if heroics > 0 { rawMultiply(value(world ? [1,1.05,1.05,1.1,1.15,1.25,1.4] : [1,1.05,1.05,1.1,1.3], heroics)) }
+        if let foodHeroics = meal?.level(3), foodHeroics > 0 {
+            rawMultiply(foodHeroics == 1 ? 1.3 : 1.35)
+            notes.append("团子火场怪力：攻击倍率 ×\(foodHeroics == 1 ? "1.3" : "1.35")，覆盖装备火场怪力；体力按 ≤10 计算。")
+        } else if heroics > 0 { rawMultiply(value(world ? [1,1.05,1.05,1.1,1.15,1.25,1.4] : [1,1.05,1.05,1.1,1.3], heroics)) }
         if level("Fortify") > 0 { rawMultiply(state("Fortify") == 1 ? 1.1 : 1.2) }
         if level("Ambush") > 0 { rawMultiply(1 + Double(level("Ambush")) * 0.05) }
         let bludgeoner = level("Bludgeoner")
@@ -331,6 +355,21 @@ public enum DamageSkillEngine {
             if element > cap { element = cap; notes.append("属性已达到荒野 ver.1.04 起的属性上限。") }
         }
         var effective = base
+        if let meal {
+            let marksman = meal.level(14), temper = meal.level(20)
+            let shot = type >= 12 && damageType == 2
+            if marksman > 0 && shot {
+                let chance = value([0.2,0.2,0.6,0.4], marksman)
+                effective.physicalProcChance = meal.marksmanOutcome == 1 ? 0 : meal.marksmanOutcome == 2 ? 1 : chance
+                effective.physicalProcMultiplier = value([1.05,1.1,1.05,1.1], marksman)
+                notes.append("团子射击术 Lv.\(marksman)：\(Int(chance * 100))% 概率，触发时物理 ×\(effective.physicalProcMultiplier!)；" + ["按触发／不触发分别取整后求期望。", "本次按未触发计算。", "本次按已触发计算。"][meal.marksmanOutcome])
+            } else if marksman > 0 { notes.append("团子射击术未计入：当前命中不是适用的弹／箭物理伤害。") }
+            if temper > 0 && [12,13].contains(type) && shot {
+                let factor = temper <= 2 ? 1.05 : 1.075
+                physicalDamage *= factor
+                notes.append("团子粗暴射击 Lv.\(temper)：弩弹物理 ×\(factor)。")
+            } else if temper > 0 { notes.append("团子粗暴射击未计入：仅适用弩弹物理伤害。") }
+        }
         effective.attack = raw; effective.displayedAttack = false; effective.elementValue = element
         effective.affinity = min(100, max(-100, affinity))
         effective.criticalMultiplier = setup.manualCritical ? base.criticalMultiplier : crit

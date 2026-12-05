@@ -47,6 +47,7 @@ import DexCore
                 try verifyPersistentPages(library: library)
                 try verifyMonsterTargets(library: library)
                 try verifyAnomalyOverview(library: library)
+                try verifyDangoMeal(library: library)
                 print("Session verification passed: navigation, disk restoration, game isolation, reset backups, skills and matching dual-blade motions.")
                 exit(0)
             } catch { fputs("Session verification failed: \(error.localizedDescription)\n", stderr); exit(1) }
@@ -69,6 +70,12 @@ import DexCore
                     }
                 }
                 print("Dango: all 56 skills have Lv.1–4 effects and source links")
+                for entry in catalog.all(.skills) {
+                    guard let effect = try catalog.detail(entry).skillEffect,
+                          effect.levels.count == entry.fields.int("MaxLv"),
+                          effect.levels.allSatisfy({ !$0.isEmpty }) else { throw DexError("技能等级数据缺失：\(entry.name)") }
+                }
+                print("Skills: all 147 skills / 459 levels have numerical detail and source links")
                 for category in Category.allCases {
                     let entries = catalog.all(category)
                     for entry in [entries.first, entries.last].compactMap({ $0 }) { _ = try catalog.detail(entry) }

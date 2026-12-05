@@ -161,7 +161,10 @@ public final class Catalog {
             try skills("DB_SklTreetoDco", "Dco_ID"); try items("生产素材", "DB_ItmtoDco", "Dco_ID")
         case .skills:
             stat("最高等级", "MaxLv"); try description("ID_SklTree_Des", "SklTree_ID", "SklTree_Des")
-            try section("等级效果", ["等级", "效果"], "SELECT A.Pt,N.Skl_Des_\(l) AS effect FROM DB_Skl A JOIN ID_Skl_Des N USING(Skl_ID) WHERE SklTree_ID=? AND Valid=1 ORDER BY Pt", [id]) { r in DetailRow(["Lv.\(r.int("Pt"))", r.text("effect")]) }
+            detail.skillEffect = SkillEffects.effect(for: entry.reference, game: game)
+            if detail.skillEffect == nil {
+                try section("等级效果", ["等级", "效果"], "SELECT A.Pt,N.Skl_Des_\(l) AS effect FROM DB_Skl A JOIN ID_Skl_Des N USING(Skl_ID) WHERE SklTree_ID=? AND Valid=1 ORDER BY Pt", [id]) { r in DetailRow(["Lv.\(r.int("Pt"))", r.text("effect")]) }
+            }
             try section("拥有此技能的防具", ["防具", "技能等级"], "SELECT A.*,N.Amr_Name_\(l) AS name FROM DB_SklTreetoAmr A JOIN ID_Amr_Name N USING(Amr_ID) WHERE SklTree_ID=? ORDER BY Pt DESC", [id]) { r in DetailRow([r.text("name"), "Lv.\(r.int("Pt"))"], target: EntryRef(.armor, r.int("Amr_ID"))) }
             try section("对应装饰珠", ["装饰珠", "技能等级"], "SELECT A.*,N.Dco_Name_\(l) AS name FROM DB_SklTreetoDco A JOIN ID_Dco_Name N USING(Dco_ID) WHERE SklTree_ID=? ORDER BY Pt DESC", [id]) { r in DetailRow([r.text("name"), "Lv.\(r.int("Pt"))"], target: EntryRef(.decorations, r.int("Dco_ID"))) }
         case .monsters:
